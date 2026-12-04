@@ -5,7 +5,9 @@
 /dev/
 
 # Pipeline outputs and the generated review page (it embeds the decisions).
-output/
+# output/dev.jsonl is the one file we submit. Everything else under output/ stays out.
+output/**
+!output/
 joined.jsonl
 joined.csv
 clean.jsonl
@@ -24,6 +26,9 @@ overrides.json
 !tests/fixtures/**
 !tests/fixtures/**/*.jsonl
 !tests/fixtures/**/*.csv
+
+# Submitted dev-set predictions from system/run. Must come after *.jsonl.
+!output/dev.jsonl
 
 # Python
 __pycache__/

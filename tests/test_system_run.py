@@ -42,6 +42,8 @@ def test_system_run_matches_the_pipeline_and_repeats(tmp_path):
         env.pop(name, None)
 
     data_before = sorted(p.name for p in DATA.iterdir())
+    submitted = ROOT / "output" / "dev.jsonl"
+    submitted_before = submitted.read_bytes() if submitted.exists() else None
 
     # The shebang, from a directory that is not the repository.
     subprocess.run([str(RUN), str(DATA), str(first)], cwd=elsewhere, env=env, check=True)
@@ -70,7 +72,11 @@ def test_system_run_matches_the_pipeline_and_repeats(tmp_path):
     assert not (ROOT / "joined.jsonl").exists()
     assert not (ROOT / "clean.jsonl").exists()
     assert not (ROOT / "features.csv").exists()
-    assert not (ROOT / "output" / "dev.jsonl").exists()
+    # The run writes to the path it was given, not over the submitted predictions.
+    if submitted_before is None:
+        assert not submitted.exists()
+    else:
+        assert submitted.read_bytes() == submitted_before
     for name in ("joined.jsonl", "clean.jsonl", "features.csv", "rules_decisions.csv"):
         assert not (elsewhere / name).exists()
         assert not (DATA / name).exists()

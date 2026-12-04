@@ -86,7 +86,7 @@ export SPON_DATA="/Users/jennl/Downloads/screening/dev"
 export SPON_VALIDATE="/Users/jennl/Downloads/screening"   # only needed for scoring
 ```
 
-Do not copy that folder into the repo. `.gitignore` already blocks data folders, `output/`, jsonl and csv outputs, `overrides.json`, `review.html`, virtualenvs, and caches. The only jsonl in git is the small synthetic fixture under `tests/fixtures/dev`.
+Do not copy that folder into the repo. `.gitignore` blocks data folders, every other file in `output/`, other jsonl and csv outputs, `overrides.json`, `review.html`, virtualenvs, and caches. The synthetic fixture under `tests/fixtures/dev` stays in git. `output/dev.jsonl` is the submitted dev-set prediction made by `system/run`.
 
 ### Pipeline
 
