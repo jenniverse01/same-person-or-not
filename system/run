@@ -1,0 +1,103 @@
+#!/usr/bin/env python3
+"""Decide every watchlist hit and write one JSON line per hit.
+
+Usage:
+    system/run <data folder> <output file>
+
+Example, from the repository folder:
+    system/run /Users/jennl/Downloads/screening/dev output/dev.jsonl
+
+The decisions are the rules in the spon package. This script does not
+install anything, and it does not use the network. Scratch files go to
+a temporary folder and are deleted before the script exits.
+"""
+import os
+import shutil
+import sys
+import tempfile
+
+# This file lives in system/. The rules live in the spon package next to it.
+ROOT = os.path.dirname(os.path.dirname(os.path.realpath(__file__)))
+if ROOT not in sys.path:
+    sys.path.insert(0, ROOT)
+
+from spon import clean, features, join, model_rules
+from spon.helpers import output_path
+
+# The same files the pipeline reads. Nothing outside this folder is data.
+REQUIRED = (
+    "alerts.jsonl",
+    "hits.jsonl",
+    "customers.jsonl",
+    "accounts.jsonl",
+    "onboarding.jsonl",
+    "kyc_checks.jsonl",
+    "notes.jsonl",
+    "search_results.jsonl",
+    "name_variants.json",
+)
+
+
+def check_data_folder(path):
+    if not path or not os.path.isdir(path):
+        sys.exit(f"Data folder not found: {path}")
+    missing = [name for name in REQUIRED if not os.path.exists(os.path.join(path, name))]
+    if missing:
+        sys.exit(f"{path} is missing {', '.join(missing)}")
+    return os.path.abspath(path)
+
+
+def scratch_directory(data_dir):
+    """Where joined/clean/features files may be written. Never the repo or the data."""
+    candidate = os.path.realpath(tempfile.gettempdir())
+    for folder in (os.path.realpath(data_dir), ROOT):
+        if candidate == folder or candidate.startswith(folder + os.sep):
+            return "/tmp"
+    return candidate
+
+
+def run_rules(data_dir, workdir):
+    """Same four steps as `python -m spon run`, in the same order.
+
+    The decision file is produced by the rules. The features step writes a
+    spreadsheet of comparisons; the rules recompute what they need from the
+    cleaned rows, which is also what `python -m spon run` does.
+    """
+    print(f"data:    {data_dir}")
+    print(f"workdir: {os.path.abspath(workdir)}")
+    join.run(data_dir=data_dir, out_dir=workdir)
+    clean.run(in_jsonl=output_path(workdir, "joined.jsonl"), out_dir=workdir)
+    features.main(
+        in_jsonl=output_path(workdir, "clean.jsonl"),
+        out_csv=output_path(workdir, "features.csv"),
+        data_dir=data_dir,
+    )
+    decisions = output_path(workdir, os.path.join("output", "dev.jsonl"))
+    model_rules.main(
+        in_jsonl=output_path(workdir, "clean.jsonl"),
+        out_jsonl=decisions,
+        out_csv=output_path(workdir, "rules_decisions.csv"),
+    )
+    return decisions
+
+
+def main(argv):
+    if len(argv) != 3:
+        sys.exit(
+            "Usage: system/run <data folder> <output file>\n"
+            "Example: system/run /Users/jennl/Downloads/screening/dev output/dev.jsonl"
+        )
+    data_dir = check_data_folder(argv[1])
+    output = os.path.abspath(argv[2])
+    parent = os.path.dirname(output)
+    if parent:
+        os.makedirs(parent, exist_ok=True)
+
+    with tempfile.TemporaryDirectory(prefix="spon-", dir=scratch_directory(data_dir)) as work:
+        decisions = run_rules(data_dir, work)
+        shutil.copyfile(decisions, output)
+    print(f"wrote {output}")
+
+
+if __name__ == "__main__":
+    main(sys.argv)
