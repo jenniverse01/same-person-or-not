@@ -6,7 +6,7 @@ This folder is the program the hackathon runs. Open a terminal in this repositor
 system/run /Users/jennl/Downloads/screening/dev output/dev.jsonl
 ```
 
-That command reads the data folder (the one that contains `hits.jsonl`, `alerts.jsonl`, `customers.jsonl`, and the other files) and writes one JSON line per hit to `output/dev.jsonl`. If the `output` folder does not exist yet, the script creates it. `.gitignore` already ignores that file, so the decisions stay on your machine.
+That command reads the data folder (the one that contains `hits.jsonl`, `alerts.jsonl`, `customers.jsonl`, and the other files) and writes one JSON line per hit to `output/dev.jsonl`. If the `output` folder does not exist yet, the script creates it. The copy of that file in the repository is the submitted dev-set prediction. Other files in `output/` stay gitignored.
 
 `system/run` works from any current directory. The two paths can be relative or absolute. A small fake dataset is included for tests:
 

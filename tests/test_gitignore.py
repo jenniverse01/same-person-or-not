@@ -1,4 +1,4 @@
-"""Generated screening output stays untracked. The synthetic fixture does not."""
+"""output/dev.jsonl is the one prediction file git keeps. Other output stays out."""
 import subprocess
 from pathlib import Path
 
@@ -11,7 +11,10 @@ def _ignored(rel):
 
 
 def test_outputs_are_ignored_and_fixtures_are_not():
-    assert _ignored("output/dev.jsonl")
+    # The submitted dev-set predictions are the one output file git keeps.
+    assert not _ignored("output/dev.jsonl")
+    assert _ignored("output/other.jsonl")
+    assert _ignored("dev/hits.jsonl")
     assert _ignored("joined.jsonl")
     assert _ignored("joined.csv")
     assert _ignored("clean.jsonl")
